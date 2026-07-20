@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuvoice — The Invoice, Perfected</title>
+<meta name="description" content="AI invoice generator for every business, worldwide. Every country, every currency, every tax system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  /* ============ TOKENS ============ */
+  :root{
+    --bg:#F2F3EC;
+    --bg-alt:#E7E9DF;
+    --surface:rgba(255,255,255,.62);
+    --surface-solid:#FFFFFF;
+    --ink:#10151B;
+    --ink-soft:#535B52;
+    --ink-faint:#8A9184;
+    --line:rgba(16,21,27,.13);
+    --line-strong:rgba(16,21,27,.24);
+    --accent:#1F6F52;
+    --accent-ink:#0E3A2A;
+    --accent-soft:rgba(31,111,82,.12);
+    --brass:#B8912E;
+    --brass-soft:rgba(184,145,46,.16);
+    --danger:#B23B2E;
+    --radius-lg:22px;
+    --radius-md:14px;
+    --radius-sm:8px;
+    --shadow-lg:0 30px 70px -30px rgba(16,21,27,.35);
+    --shadow-sm:0 10px 26px -14px rgba(16,21,27,.28);
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  [data-theme="dark"]{
+    --bg:#0A0E14;
+    --bg-alt:#0E131B;
+    --surface:rgba(255,255,255,.055);
+    --surface-solid:#121826;
+    --ink:#F1F2EA;
+    --ink-soft:#B8BEB3;
+    --ink-faint:#6B7268;
+    --line:rgba(255,255,255,.10);
+    --line-strong:rgba(255,255,255,.20);
+    --accent:#3FA97F;
+    --accent-ink:#BFF0D9;
+    --accent-soft:rgba(63,169,127,.16);
+    --brass:#E0BB5A;
+    --brass-soft:rgba(224,187,90,.14);
+    --shadow-lg:0 30px 80px -30px rgba(0,0,0,.65);
+    --shadow-sm:0 10px 26px -14px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--font-body); line-height:1.5; -webkit-font-smoothing:antialiased;
+    transition:background .4s ease, color .4s ease;
+    background-image:
+      repeating-linear-gradient(180deg, var(--line) 0px, var(--line) 1px, transparent 1px, transparent 96px);
+  }
+  h1,h2,h3,.serif{font-family:var(--font-display); letter-spacing:-0.01em;}
+  .mono{font-family:var(--font-mono);}
+  a{color:inherit; text-decoration:none;}
+  img{max-width:100%; display:block;}
+  .wrap{max-width:1240px; margin:0 auto; padding:0 32px;}
+  section{position:relative;}
+  ::selection{background:var(--accent); color:#fff;}
+
+  /* focus visibility for a11y */
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent); outline-offset:2px;
+  }
+
+  /* ============ GLASS ============ */
+  .glass{
+    background:var(--surface);
+    backdrop-filter:blur(22px) saturate(160%);
+    -webkit-backdrop-filter:blur(22px) saturate(160%);
+    border:1px solid var(--line);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-lg);
+  }
+  .glass-sm{
+    background:var(--surface); backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%);
+    border:1px solid var(--line); border-radius:var(--radius-md); box-shadow:var(--shadow-sm);
+  }
+
+  /* ============ NAV ============ */
+  #nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 32px; backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    background:color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:600; font-size:1.28rem;}
+  .seal-mark{width:30px; height:30px; flex-shrink:0;}
+  #nav .links{display:flex; align-items:center; gap:30px; font-size:.92rem; font-weight:500; color:var(--ink-soft);}
+  #nav .links a{transition:color .2s;}
+  #nav .links a:hover{color:var(--accent);}
+  .nav-right{display:flex; align-items:center; gap:16px;}
+  .theme-toggle{
+    width:52px; height:28px; border-radius:99px; border:1px solid var(--line-strong);
+    background:var(--surface-solid); position:relative; cursor:pointer; padding:0;
+  }
+  .theme-toggle .knob{
+    position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%;
+    background:var(--accent); transition:transform .3s cubic-bezier(.4,0,.2,1);
+    display:flex; align-items:center; justify-content:center; font-size:12px;
+  }
+  [data-theme="dark"] .theme-toggle .knob{transform:translateX(24px);}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; justify-content:center;
+    padding:12px 22px; border-radius:99px; font-weight:600; font-size:.92rem;
+    border:1px solid transparent; cursor:pointer; transition:all .2s ease; white-space:nowrap;
+  }
+  .btn-primary{background:var(--ink); color:var(--bg);}
+  [data-theme="dark"] .btn-primary{background:var(--accent); color:#04140D;}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:var(--shadow-sm);}
+  .btn-ghost{background:transparent; border-color:var(--line-strong); color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent);}
+  .btn-sm{padding:9px 16px; font-size:.82rem;}
+  .btn-block{width:100%;}
+
+  /* ============ HERO ============ */
+  #hero{padding:168px 0 90px;}
+  .hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:60px; align-items:center;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px; font-family:var(--font-mono); font-size:.72rem;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--accent); background:var(--accent-soft);
+    padding:7px 14px; border-radius:99px; border:1px solid var(--accent-soft); margin-bottom:22px;
+  }
+  .eyebrow::before{content:"●"; font-size:.6rem;}
+  h1.headline{font-size:clamp(2.4rem,4.6vw,3.9rem); font-weight:600; line-height:1.06; margin:0 0 22px;}
+  h1.headline em{font-style:italic; color:var(--accent); font-weight:500;}
+  .sub{font-size:1.08rem; color:var(--ink-soft); max-width:520px; margin:0 0 34px;}
+  .sub b{color:var(--ink); font-weight:600;}
+  .hero-ctas{display:flex; gap:14px; margin-bottom:44px; flex-wrap:wrap;}
+  .hero-stats{display:flex; gap:38px; flex-wrap:wrap;}
+  .stat{}
+  .stat .num{font-family:var(--font-display); font-size:1.9rem; font-weight:600; color:var(--ink);}
+  .stat .lbl{font-size:.78rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.06em;}
+
+  /* hero visual: invoice document mock */
+  .doc-card{padding:26px 26px 30px; position:relative; overflow:hidden;}
+  .doc-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px;}
+  .doc-head .who{font-weight:700; font-family:var(--font-display); font-size:1.15rem;}
+  .doc-head .meta{font-family:var(--font-mono); font-size:.72rem; color:var(--ink-faint); text-align:right;}
+  .doc-line{height:1px; background:var(--line); margin:14px 0;}
+  .doc-row{display:flex; justify-content:space-between; font-size:.86rem; padding:7px 0; border-bottom:1px dashed var(--line); opacity:0; transform:translateY(6px); animation:rowIn .5s forwards ease;}
+  .doc-row span:last-child{font-family:var(--font-mono);}
+  @keyframes rowIn{to{opacity:1; transform:translateY(0);}}
+  .doc-total{display:flex; justify-content:space-between; margin-top:16px; padding-top:14px; border-top:1.5px solid var(--ink); font-weight:700; font-family:var(--font-display); font-size:1.3rem;}
+  .seal-stamp{
+    position:absolute; right:22px; bottom:26px; width:104px; height:104px; opacity:0; transform:scale(1.6) rotate(-18deg);
+    animation:stampIn .5s .9s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  @keyframes stampIn{to{opacity:1; transform:scale(1) rotate(-12deg);}}
+
+  /* ============ SECTION HEADERS ============ */
+  .section-head{max-width:640px; margin:0 0 48px;}
+  .section-head .eyebrow{margin-bottom:16px;}
+  .section-head h2{font-size:clamp(1.8rem,3vw,2.5rem); font-weight:600; margin:0 0 12px;}
+  .section-head p{color:var(--ink-soft); font-size:1rem; margin:0;}
+  section.pad{padding:96px 0;}
+
+  /* ============ DASHBOARD ============ */
+  .dash-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:24px;}
+  .kpi{padding:20px; }
+  .kpi .lbl{font-size:.76rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.05em; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;}
+  .kpi .val{font-family:var(--font-display); font-size:1.55rem; font-weight:600;}
+  .kpi.accentline{border-top:3px solid var(--accent);}
+  .dash-charts{display:grid; grid-template-columns:1.6fr 1fr; gap:16px;}
+  .chart-card{padding:24px; height:320px; display:flex; flex-direction:column;}
+  .chart-card h4{margin:0 0 14px; font-size:.95rem; font-weight:600;}
+  .chart-card canvas{max-height:250px;}
+  .recent-list{padding:24px;}
+  .recent-row{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); font-size:.88rem;}
+  .recent-row:last-child{border-bottom:none;}
+  .pill{font-size:.7rem; font-weight:700; padding:4px 10px; border-radius:99px; text-transform:uppercase; letter-spacing:.03em;}
+  .pill.paid{background:var(--accent-soft); color:var(--accent);}
+  .pill.pending{background:var(--brass-soft); color:var(--brass);}
+  .pill.overdue{background:rgba(178,59,46,.13); color:var(--danger);}
+  .pill.draft{background:var(--line); color:var(--ink-soft);}
+
+  /* ============ GENERATOR ============ */
+  #generator .gen-grid{display:grid; grid-template-columns:.95fr 1.05fr; gap:26px; align-items:start;}
+  .accordion{padding:0; overflow:hidden; margin-bottom:16px;}
+  details{border-bottom:1px solid var(--line);}
+  details:last-child{border-bottom:none;}
+  summary{
+    cursor:pointer; list-style:none; padding:18px 22px; font-weight:600; font-size:.95rem;
+    display:flex; align-items:center; justify-content:space-between; user-select:none;
+  }
+  summary::-webkit-details-marker{display:none;}
+  summary::after{content:"+"; font-size:1.2rem; color:var(--ink-faint); font-weight:400; transition:transform .2s;}
+  details[open] summary::after{content:"–";}
+  .acc-body{padding:0 22px 22px;}
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;}
+  .field-row.single{grid-template-columns:1fr;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field label{font-size:.76rem; font-weight:600; color:var(--ink-soft);}
+  input[type=text], input[type=number], input[type=date], input[type=email], input[type=url], select, textarea{
+    font-family:var(--font-body); font-size:.88rem; padding:10px 12px; border-radius:var(--radius-sm);
+    border:1px solid var(--line-strong); background:var(--surface-solid); color:var(--ink); width:100%;
+  }
+  textarea{resize:vertical; min-height:64px;}
+  input[type=file]{font-size:.8rem; color:var(--ink-soft);}
+  .prompt-box{padding:20px; margin-bottom:20px;}
+  .prompt-box textarea{min-height:78px; margin-bottom:12px;}
+  .prompt-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  .hint{font-size:.76rem; color:var(--ink-faint); margin-top:8px;}
+
+  .items-table{width:100%; border-collapse:collapse; margin-bottom:12px;}
+  .items-table th{font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-faint); text-align:left; padding:6px 8px; font-weight:600;}
+  .items-table td{padding:5px 8px;}
+  .items-table input{padding:8px 9px; font-size:.83rem;}
+  .items-table .rm{background:none; border:none; color:var(--danger); cursor:pointer; font-size:1rem;}
+  .add-row-btn{background:none; border:1px dashed var(--line-strong); color:var(--ink-soft); border-radius:var(--radius-sm); padding:9px 14px; font-size:.82rem; cursor:pointer; width:100%;}
+  .add-row-btn:hover{border-color:var(--accent); color:var(--accent);}
+
+  .toggle-grid{display:grid; grid-template-columns:1fr 1fr; gap:4px 14px;}
+  .toggle-item{display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); font-size:.82rem;}
+  .switch{position:relative; width:36px; height:20px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:var(--line-strong); border-radius:99px; cursor:pointer; transition:.2s;}
+  .slider::before{content:""; position:absolute; width:14px; height:14px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s;}
+  .switch input:checked + .slider{background:var(--accent);}
+  .switch input:checked + .slider::before{transform:translateX(16px);}
+
+  .totals-box{padding:18px 22px; margin-top:4px;}
+  .trow{display:flex; justify-content:space-between; font-size:.86rem; padding:6px 0;}
+  .trow.total{font-weight:700; font-size:1.05rem; border-top:1px solid var(--line); margin-top:6px; padding-top:12px; font-family:var(--font-display);}
+  .gen-actions{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
+
+  /* invoice preview */
+  #previewSticky{position:sticky; top:96px;}
+  #invoicePreview{padding:0; overflow:hidden;}
+  .inv-surface{background:#fff; color:#181818; padding:40px; font-size:.86rem;}
+  [data-theme="dark"] .inv-surface{background:#fbfbf9; color:#181818;}
+  .inv-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:26px; gap:16px;}
+  .inv-top .logo-slot img{max-height:52px; max-width:160px; object-fit:contain;}
+  .inv-top .logo-slot .logo-fallback{font-family:var(--font-display); font-weight:700; font-size:1.3rem;}
+  .inv-top .biz-meta{font-size:.78rem; color:#565650; margin-top:6px; line-height:1.5;}
+  .inv-title{text-align:right;}
+  .inv-title h3{margin:0; font-family:var(--font-display); font-size:1.5rem; letter-spacing:.02em;}
+  .inv-title .num{font-family:var(--font-mono); font-size:.78rem; color:#565650; margin-top:4px;}
+  .inv-parties{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:22px;}
+  .inv-parties h5{font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:#8a8a80; margin:0 0 6px;}
+  .inv-parties p{margin:0; font-size:.82rem; line-height:1.55;}
+  .inv-dates{display:flex; gap:22px; font-size:.78rem; color:#565650; margin-bottom:22px; flex-wrap:wrap;}
+  .inv-dates b{color:#181818; display:block; font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; margin-bottom:3px; font-weight:600;}
+  table.inv-items{width:100%; border-collapse:collapse; margin-bottom:18px;}
+  table.inv-items th{text-align:left; font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:#8a8a80; padding:8px 6px; border-bottom:1.5px solid #181818;}
+  table.inv-items td{padding:9px 6px; font-size:.83rem; border-bottom:1px solid #e7e7e0;}
+  table.inv-items td.num, table.inv-items th.num{text-align:right; font-family:var(--font-mono);}
+  .inv-totals{margin-left:auto; width:260px;}
+  .inv-totals .r{display:flex; justify-content:space-between; padding:5px 0; font-size:.83rem;}
+  .inv-totals .r.grand{font-weight:700; font-size:1.15rem; border-top:1.5px solid #181818; margin-top:6px; padding-top:10px; font-family:var(--font-display);}
+  .inv-extra{margin-top:22px; padding-top:18px; border-top:1px dashed #d8d8cf; font-size:.78rem; color:#565650;}
+  .inv-extra h5{font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:#8a8a80; margin:0 0 6px;}
+  .inv-footer-row{display:flex; justify-content:space-between; align-items:flex-end; margin-top:26px; gap:20px;}
+  .sig-line{border-top:1px solid #181818; width:180px; padding-top:6px; font-size:.72rem; color:#8a8a80; text-align:center;}
+  .verified-stamp{width:78px; height:78px; opacity:.9;}
+  .barcode-row{display:flex; gap:2px; align-items:flex-end; height:38px; margin-top:8px;}
+  .barcode-row div{background:#181818; width:2px;}
+
+  /* template theme variants (applied to .inv-surface) */
+  .theme-corporate{ --t-accent:#1F3A5F; }
+  .theme-luxury{ --t-accent:#8A6D1F; }
+  .theme-creative{ --t-accent:#B23B6E; }
+  .theme-minimal{ --t-accent:#181818; }
+  .theme-medical{ --t-accent:#1C7A8C; }
+  .theme-legal{ --t-accent:#2B2B45; }
+  .theme-tech{ --t-accent:#3654E0; }
+  .theme-restaurant{ --t-accent:#B4472A; }
+  .theme-freelancer{ --t-accent:#1F6F52; }
+  .theme-modern{ --t-accent:#111111; }
+  .inv-surface [class*="theme-"], .inv-surface{ --t-accent:#111111; }
+  .inv-surface table.inv-items th{border-bottom-color:var(--t-accent, #181818);}
+  .inv-surface .inv-totals .r.grand{border-top-color:var(--t-accent,#181818); color:var(--t-accent,#181818);}
+  .inv-surface .inv-title h3{color:var(--t-accent,#181818);}
+
+  /* error panel */
+  #errorPanel{padding:20px 22px; margin-top:16px; display:none;}
+  #errorPanel.show{display:block;}
+  #errorPanel.ok{border-color:var(--accent);}
+  #errorPanel ul{margin:10px 0 0; padding-left:18px; font-size:.85rem; color:var(--ink-soft);}
+  #errorPanel .title{font-weight:700; display:flex; align-items:center; gap:8px;}
+
+  /* ============ TEMPLATES ============ */
+  .tmpl-grid{display:grid; grid-template-columns:repeat(5,1fr); gap:14px;}
+  .tmpl-card{padding:16px; cursor:pointer; text-align:center; transition:transform .18s ease, border-color .18s;}
+  .tmpl-card:hover{transform:translateY(-4px);}
+  .tmpl-card.active{border-color:var(--accent);}
+  .tmpl-swatch{height:52px; border-radius:10px; margin-bottom:10px;}
+  .tmpl-card span{font-size:.78rem; font-weight:600;}
+
+  /* ============ FEATURES ============ */
+  .feat-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  .feat-card{padding:24px;}
+  .feat-card .ico{width:34px; height:34px; margin-bottom:16px; color:var(--accent);}
+  .feat-card h4{margin:0 0 8px; font-size:1rem; font-weight:600;}
+  .feat-card p{margin:0; font-size:.84rem; color:var(--ink-soft); line-height:1.55;}
+
+  .badge-row{display:flex; flex-wrap:wrap; gap:10px;}
+  .badge{padding:8px 14px; border-radius:99px; font-size:.78rem; font-weight:600; font-family:var(--font-mono);}
+
+  .marquee{overflow:hidden; white-space:nowrap; position:relative; -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);}
+  .marquee-track{display:inline-flex; gap:14px; animation:scroll 38s linear infinite;}
+  @keyframes scroll{from{transform:translateX(0);} to{transform:translateX(-50%);}}
+
+  footer{padding:70px 0 40px; border-top:1px solid var(--line); margin-top:40px;}
+  .foot-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:30px; margin-bottom:50px;}
+  .foot-grid h5{font-size:.76rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); margin:0 0 14px;}
+  .foot-grid a{display:block; font-size:.86rem; color:var(--ink-soft); margin-bottom:10px;}
+  .foot-grid a:hover{color:var(--accent);}
+  .foot-bottom{display:flex; justify-content:space-between; align-items:center; font-size:.8rem; color:var(--ink-faint); flex-wrap:wrap; gap:10px;}
+
+  .toast{
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px); z-index:999;
+    padding:14px 22px; border-radius:99px; font-size:.86rem; font-weight:600; opacity:0; pointer-events:none;
+    transition:all .3s ease; box-shadow:var(--shadow-lg);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:980px){
+    .hero-grid{grid-template-columns:1fr;}
+    .dash-grid{grid-template-columns:repeat(2,1fr);}
+    .dash-charts{grid-template-columns:1fr;}
+    #generator .gen-grid{grid-template-columns:1fr;}
+    #previewSticky{position:static;}
+    .feat-grid{grid-template-columns:repeat(2,1fr);}
+    .tmpl-grid{grid-template-columns:repeat(3,1fr);}
+    .field-row{grid-template-columns:1fr;}
+    .toggle-grid{grid-template-columns:1fr;}
+    #nav .links{display:none;}
+    .foot-grid{grid-template-columns:1fr 1fr;}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 18px;}
+    .dash-grid{grid-template-columns:1fr 1fr;}
+    .tmpl-grid{grid-template-columns:repeat(2,1fr);}
+    .feat-grid{grid-template-columns:1fr;}
+    .foot-grid{grid-template-columns:1fr;}
+    .inv-parties{grid-template-columns:1fr;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;}
+  }
+  @media print{
+    #nav, #hero, #dashboard, #generatorFormCol, .gen-actions, footer, #errorPanel, .promo-cta{display:none !important;}
+    body{background:#fff;}
+    #previewSticky{position:static;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav id="nav">
+  <div class="brand">
+    <svg class="seal-mark" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="19" stroke="var(--accent)" stroke-width="2"/><circle cx="20" cy="20" r="13" stroke="var(--brass)" stroke-width="1.4" stroke-dasharray="2 3"/><path d="M13 20.5l4.5 4.5L27 15" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Nuvoice
+  </div>
+  <div class="links">
+    <a href="#dashboard">Dashboard</a>
+    <a href="#generator">Generator</a>
+    <a href="#templates">Templates</a>
+    <a href="#features">Features</a>
+    <a href="#coverage">Coverage</a>
+  </div>
+  <div class="nav-right">
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"><span class="knob">☾</span></button>
+    <a href="#generator" class="btn btn-primary btn-sm">Open Generator</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<section id="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">AI Invoicing · Every Country · Every Currency</div>
+      <h1 class="headline">The invoice,<br><em>perfected.</em></h1>
+      <p class="sub">Create beautiful, compliant invoices in seconds with AI. <b>Every country. Every currency. Every tax system. Every invoice style.</b> Nuvoice checks your numbers before you ever hit send.</p>
+      <div class="hero-ctas">
+        <a href="#generator" class="btn btn-primary">Generate Invoice</a>
+        <a href="#demo" class="btn btn-ghost">Watch Demo</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><div class="num" data-count="195">0</div><div class="lbl">Countries</div></div>
+        <div class="stat"><div class="num" data-count="168">0</div><div class="lbl">Currencies</div></div>
+        <div class="stat"><div class="num" data-count="60">0</div><div class="lbl">Templates</div></div>
+        <div class="stat"><div class="num" data-count="2400000" data-suffix="+">0</div><div class="lbl">Invoices Generated</div></div>
+      </div>
+    </div>
+    <div class="glass doc-card">
+      <div class="doc-head">
+        <div class="who">Ahmed Trading Co.<br><span style="font-weight:400;font-size:.8rem;color:var(--ink-faint)">Dubai, UAE</span></div>
+        <div class="meta">INVOICE<br>#INV-2026-0842<br>Due 12 Aug 2026</div>
+      </div>
+      <div class="doc-line"></div>
+      <div class="doc-row" style="animation-delay:.1s"><span>Posture Belt — Premium (×10)</span><span>AED 2,400.00</span></div>
+      <div class="doc-row" style="animation-delay:.25s"><span>Express Shipping</span><span>AED 120.00</span></div>
+      <div class="doc-row" style="animation-delay:.4s"><span>VAT (5%)</span><span>AED 126.00</span></div>
+      <div class="doc-total"><span>Total Due</span><span>AED 2,646.00</span></div>
+      <svg class="seal-stamp" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="46" stroke="var(--accent)" stroke-width="3"/>
+        <circle cx="50" cy="50" r="38" stroke="var(--brass)" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <path d="M32 50l12 12 24-26" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="50" y="86" text-anchor="middle" font-size="7" fill="var(--accent)" font-family="IBM Plex Mono" letter-spacing="1">AI VERIFIED</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dashboard" class="pad">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Overview</div>
+      <h2>A ledger that watches itself</h2>
+      <p>Revenue, tax exposure and outstanding balances — refreshed the moment an invoice moves.</p>
+    </div>
+    <div class="dash-grid">
+      <div class="glass-sm kpi accentline"><div class="lbl">Revenue (MTD)</div><div class="val">$84,210</div></div>
+      <div class="glass-sm kpi"><div class="lbl">Paid</div><div class="val">142</div></div>
+      <div class="glass-sm kpi"><div class="lbl">Pending</div><div class="val">37</div></div>
+      <div class="glass-sm kpi"><div class="lbl">Draft</div><div class="val">9</div></div>
+      <div class="glass-sm kpi"><div class="lbl">Overdue</div><div class="val" style="color:var(--danger)">6</div></div>
+    </div>
+    <div class="dash-charts">
+      <div class="glass-sm chart-card"><h4>Monthly Income</h4><canvas id="incomeChart"></canvas></div>
+      <div class="glass-sm chart-card"><h4>Tax Summary</h4><canvas id="taxChart"></canvas></div>
+    </div>
+    <div style="height:16px"></div>
+    <div class="glass-sm recent-list">
+      <h4 style="margin:0 0 6px;font-size:.95rem;">Recent Invoices</h4>
+      <div class="recent-row"><span>#INV-2026-0842 — Ahmed Trading Co.</span><span class="pill paid">Paid</span></div>
+      <div class="recent-row"><span>#INV-2026-0841 — Berlin Software GmbH</span><span class="pill pending">Pending</span></div>
+      <div class="recent-row"><span>#INV-2026-0840 — Maple Leaf Consulting</span><span class="pill overdue">Overdue</span></div>
+      <div class="recent-row"><span>#INV-2026-0839 — Sakura Design Studio</span><span class="pill draft">Draft</span></div>
+      <div class="recent-row"><span>#INV-2026-0838 — Lahore Freight Ltd.</span><span class="pill paid">Paid</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GENERATOR ============ -->
+<section id="generator" class="pad" style="background:var(--bg-alt);">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">AI Invoice Generator</div>
+      <h2>Describe it. Nuvoice drafts it.</h2>
+      <p>Fill the form, or just type what happened in plain English — the AI parser fills the invoice for you. Toggle any field on or off; nothing is mandatory except what your country requires.</p>
+    </div>
+
+    <div class="glass-sm prompt-box">
+      <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:8px;">Generate with AI</label>
+      <textarea id="aiPrompt" placeholder="e.g. Create invoice for Ali Raza selling 10 posture belts to Ahmed Trading Dubai."></textarea>
+      <div class="prompt-row">
+        <button class="btn btn-primary btn-sm" onclick="aiGenerate()">✦ Generate with AI</button>
+        <button class="btn btn-ghost btn-sm" onclick="fillSample()">Try an example</button>
+        <span class="hint" style="margin:0;">The parser reads seller, quantity, item and customer from your sentence.</span>
+      </div>
+    </div>
+
+    <div class="gen-grid">
+      <!-- FORM -->
+      <div id="generatorFormCol">
+        <div class="glass-sm accordion">
+          <details open>
+            <summary>Business Information</summary>
+            <div class="acc-body">
+              <div class="field-row">
+                <div class="field"><label>Business name</label><input type="text" data-path="business.name" value="Ali Raza Supplies"></div>
+                <div class="field"><label>Country</label>
+                  <select data-path="business.country" onchange="onCountryChange(this.value)"></select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Email</label><input type="email" data-path="business.email" value="hello@aliraza-supplies.com"></div>
+                <div class="field"><label>Phone</label><input type="text" data-path="business.phone" value="+92 300 1234567"></div>
+              </div>
+              <div class="field-row single">
+                <div class="field"><label>Business address</label><textarea data-path="business.address">Shop 12, Anarkali Bazaar, Lahore, Pakistan</textarea></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Website</label><input type="text" data-path="business.website" value="aliraza-supplies.com"></div>
+                <div class="field"><label>Tax / VAT / GST number</label><input type="text" data-path="business.taxNumber" value="NTN-4471203-1"></div>
+              </div>
+              <div class="field-row single">
+                <div class="field"><label>Logo</label><input type="file" id="logoInput" accept="image/*"></div>
+              </div>
+            </div>
+          </details>
+          <details open>
+            <summary>Customer</summary>
+            <div class="acc-body">
+              <div class="field-row">
+                <div class="field"><label>Customer name</label><input type="text" data-path="customer.name" value="Ahmed Trading Co."></div>
+                <div class="field"><label>Email</label><input type="email" data-path="customer.email" value="accounts@ahmedtrading.ae"></div>
+              </div>
+              <div class="field-row single">
+                <div class="field"><label>Billing address</label><textarea data-path="customer.address">Deira, Dubai, United Arab Emirates</textarea></div>
+              </div>
+              <div class="field-row single">
+                <div class="field"><label>Shipping address (if different)</label><textarea data-path="customer.shipping"></textarea></div>
+              </div>
+            </div>
+          </details>
+          <details open>
+            <summary>Items & Charges</summary>
+            <div class="acc-body">
+              <table class="items-table">
+                <thead><tr><th style="width:46%">Item</th><th>Qty</th><th>Price</th><th>Total</th><th></th></tr></thead>
+                <tbody id="itemsBody"></tbody>
+              </table>
+              <button class="add-row-btn" onclick="addItem()">+ Add line item</button>
+              <div class="field-row" style="margin-top:14px;">
+                <div class="field"><label>Currency</label><select id="currencySelect" data-path="currency"></select></div>
+                <div class="field"><label>Tax rate (%)</label><input type="number" data-path="taxRate" id="taxRateInput" value="5"></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Discount type</label>
+                  <select data-path="discountType">
+                    <option value="percent">Percent (%)</option>
+                    <option value="fixed">Fixed amount</option>
+                  </select>
+                </div>
+                <div class="field"><label>Discount value</label><input type="number" data-path="discountValue" value="0"></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Shipping charge</label><input type="number" data-path="shipping" value="0"></div>
+                <div class="field"><label>Extra charges</label><input type="number" data-path="extraCharge" value="0"></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Insurance</label><input type="number" data-path="insurance" value="0"></div>
+                <div class="field"><label>Late fee</label><input type="number" data-path="lateFee" value="0"></div>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>Dates & References</summary>
+            <div class="acc-body">
+              <div class="field-row">
+                <div class="field"><label>Invoice number</label><input type="text" data-path="meta.invoiceNumber" id="invNumInput"></div>
+                <div class="field"><label>PO number</label><input type="text" data-path="meta.poNumber" value=""></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Issue date</label><input type="date" data-path="meta.issueDate" id="issueDateInput"></div>
+                <div class="field"><label>Due date</label><input type="date" data-path="meta.dueDate" id="dueDateInput"></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Reference number</label><input type="text" data-path="meta.reference" value=""></div>
+                <div class="field"><label>Delivery date</label><input type="date" data-path="meta.deliveryDate"></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Payment terms</label>
+                  <select data-path="meta.terms">
+                    <option>Due on receipt</option>
+                    <option selected>Net 15</option>
+                    <option>Net 30</option>
+                    <option>Net 60</option>
+                  </select>
+                </div>
+                <div class="field"><label>Payment link</label><input type="text" data-path="meta.paymentLink" value="pay.nuvoice.app/inv-0842"></div>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>Documents & Extras</summary>
+            <div class="acc-body">
+              <div class="field-row">
+                <div class="field"><label>Bank name</label><input type="text" data-path="bank.name" value="Meezan Bank"></div>
+                <div class="field"><label>Account / IBAN</label><input type="text" data-path="bank.account" value="PK36 MEZN 0000 1234 5678"></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>Coupon code</label><input type="text" data-path="meta.coupon" value=""></div>
+                <div class="field"><label>Warranty</label><input type="text" data-path="meta.warranty" value="12 months"></div>
+              </div>
+              <div class="field-row single">
+                <div class="field"><label>Terms & conditions</label><textarea data-path="meta.terms2">Payment due within the stated terms. Late payments may incur the late fee shown above.</textarea></div>
+              </div>
+              <div class="field-row single">
+                <div class="field"><label>Notes</label><textarea data-path="meta.notes">Thank you for your business.</textarea></div>
+              </div>
+              <div class="field-row single">
+                <div class="field"><label>Attachment</label><input type="file" id="attachInput"></div>
+              </div>
+            </div>
+          </details>
+          <details>
+            <summary>Field Visibility</summary>
+            <div class="acc-body">
+              <div class="toggle-grid" id="toggleGrid"></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="glass-sm totals-box">
+          <div class="trow"><span>Subtotal</span><span id="tSubtotal" class="mono">0.00</span></div>
+          <div class="trow"><span>Discount</span><span id="tDiscount" class="mono">0.00</span></div>
+          <div class="trow"><span>Tax</span><span id="tTax" class="mono">0.00</span></div>
+          <div class="trow"><span>Shipping + extras</span><span id="tExtras" class="mono">0.00</span></div>
+          <div class="trow total"><span>Total due</span><span id="tTotal" class="mono">0.00</span></div>
+        </div>
+
+        <div class="gen-actions">
+          <button class="btn btn-primary" onclick="runErrorCheck()">✓ Check for Errors</button>
+          <button class="btn btn-ghost" onclick="downloadPDF()">Download PDF</button>
+          <button class="btn btn-ghost" onclick="window.print()">Print</button>
+          <button class="btn btn-ghost" onclick="exportJSON()">Export JSON</button>
+        </div>
+        <div class="glass-sm" id="errorPanel"></div>
+      </div>
+
+      <!-- PREVIEW -->
+      <div id="previewSticky">
+        <div class="glass" id="invoicePreview"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TEMPLATES ============ -->
+<section id="templates" class="pad">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Template Library</div>
+      <h2>A style for every industry, every country</h2>
+      <p>Pick a category — the invoice preview above restyles instantly. All templates support every currency and tax system.</p>
+    </div>
+    <div class="tmpl-grid" id="tmplGrid"></div>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section id="features" class="pad" style="background:var(--bg-alt);">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Everything an invoice needs</div>
+      <h2>Built for the whole invoice lifecycle</h2>
+      <p>From first draft to final reconciliation — tracking, automation, and integrations that keep every invoice moving.</p>
+    </div>
+    <div class="feat-grid" id="featGrid"></div>
+  </div>
+</section>
+
+<!-- ============ COVERAGE ============ -->
+<section id="coverage" class="pad">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="eyebrow">Global Coverage</div>
+      <h2>Every country. Every currency.</h2>
+      <p>Nuvoice auto-detects local tax rules — VAT across the EU, GST across Asia-Pacific, sales tax across the Americas — and formats invoices to local convention.</p>
+    </div>
+    <div class="marquee glass-sm" style="padding:20px 0;">
+      <div class="marquee-track" id="countryTrack"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CLOSING CTA ============ -->
+<section class="pad promo-cta">
+  <div class="wrap">
+    <div class="glass" style="padding:60px; text-align:center;">
+      <h2 class="serif" style="font-size:clamp(1.6rem,3vw,2.3rem); margin:0 0 14px;">Your next invoice takes 40 seconds.</h2>
+      <p style="color:var(--ink-soft); max-width:520px; margin:0 auto 26px;">No manual math, no missing fields, no compliance guesswork. Just a clean invoice, verified.</p>
+      <a href="#generator" class="btn btn-primary">Generate Invoice Now</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="brand" style="margin-bottom:14px;">
+          <svg class="seal-mark" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="19" stroke="var(--accent)" stroke-width="2"/><path d="M13 20.5l4.5 4.5L27 15" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Nuvoice
+        </div>
+        <p style="color:var(--ink-soft); font-size:.86rem; max-width:280px;">The AI invoice platform for every business, worldwide. Every country, every currency, every tax system.</p>
+      </div>
+      <div>
+        <h5>Product</h5>
+        <a href="#dashboard">Dashboard</a><a href="#generator">Generator</a><a href="#templates">Templates</a><a href="#features">Features</a>
+      </div>
+      <div>
+        <h5>Company</h5>
+        <a href="#">About</a><a href="#">Careers</a><a href="#">Security</a><a href="#">Status</a>
+      </div>
+      <div>
+        <h5>Resources</h5>
+        <a href="#">API Docs</a><a href="#">Support</a><a href="#">Integrations</a><a href="#">Changelog</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Nuvoice. All rights reserved.</span>
+      <span>Made for every currency, every country, every business.</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   THEME TOGGLE
+   ============================================================ */
+const root = document.documentElement;
+const themeToggle = document.getElementById('themeToggle');
+function setTheme(t){
+  root.setAttribute('data-theme', t);
+  themeToggle.querySelector('.knob').textContent = t === 'dark' ? '✦' : '☾';
+  localStorage.setItem('nuvoice-theme', t);
+}
+setTheme(localStorage.getItem('nuvoice-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'));
+themeToggle.addEventListener('click', ()=> setTheme(root.getAttribute('data-theme')==='dark' ? 'light':'dark'));
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = 'var(--ink)'; t.style.color = 'var(--bg)';
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ============================================================
+   HERO STAT COUNTERS
+   ============================================================ */
+const counters = document.querySelectorAll('.stat .num');
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting && !e.target.dataset.done){
+      e.target.dataset.done = '1';
+      const target = parseInt(e.target.dataset.count,10);
+      const suffix = e.target.dataset.suffix || '';
+      const dur = 1400; const start = performance.now();
+      function step(now){
+        const p = Math.min((now-start)/dur,1);
+        const eased = 1 - Math.pow(1-p,3);
+        e.target.textContent = Math.round(target*eased).toLocaleString() + suffix;
+        if(p<1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+  });
+},{threshold:.4});
+counters.forEach(c=>io.observe(c));
+
+/* ============================================================
+   DASHBOARD CHARTS
+   ============================================================ */
+const accentColor = getComputedStyle(root).getPropertyValue('--accent').trim() || '#1F6F52';
+new Chart(document.getElementById('incomeChart'), {
+  type:'bar',
+  data:{
+    labels:['Feb','Mar','Apr','May','Jun','Jul'],
+    datasets:[{label:'Income', data:[38200,44900,41000,52800,60250,84210], backgroundColor:'#1F6F52', borderRadius:6, maxBarThickness:36}]
+  },
+  options:{plugins:{legend:{display:false}}, scales:{y:{grid:{color:'rgba(120,120,120,.12)'}},x:{grid:{display:false}}}, maintainAspectRatio:false}
+});
+new Chart(document.getElementById('taxChart'), {
+  type:'doughnut',
+  data:{ labels:['VAT','GST','Sales Tax','Withholding'], datasets:[{data:[38,26,24,12], backgroundColor:['#1F6F52','#B8912E','#3654E0','#B23B6E']}] },
+  options:{plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}}}, maintainAspectRatio:false}
+});
+
+/* ============================================================
+   COUNTRY / CURRENCY DATA
+   ============================================================ */
+const COUNTRIES = [
+  {name:'United States', currency:'USD', taxLabel:'Sales Tax', rate:7},
+  {name:'United Kingdom', currency:'GBP', taxLabel:'VAT', rate:20},
+  {name:'Germany', currency:'EUR', taxLabel:'VAT', rate:19},
+  {name:'France', currency:'EUR', taxLabel:'VAT', rate:20},
+  {name:'Italy', currency:'EUR', taxLabel:'VAT', rate:22},
+  {name:'Spain', currency:'EUR', taxLabel:'VAT', rate:21},
+  {name:'Canada', currency:'CAD', taxLabel:'GST/HST', rate:13},
+  {name:'Australia', currency:'AUD', taxLabel:'GST', rate:10},
+  {name:'Japan', currency:'JPY', taxLabel:'Consumption Tax', rate:10},
+  {name:'China', currency:'CNY', taxLabel:'VAT', rate:13},
+  {name:'India', currency:'INR', taxLabel:'GST', rate:18},
+  {name:'Pakistan', currency:'PKR', taxLabel:'Sales Tax', rate:17},
+  {name:'Saudi Arabia', currency:'SAR', taxLabel:'VAT', rate:15},
+  {name:'United Arab Emirates', currency:'AED', taxLabel:'VAT', rate:5},
+  {name:'Qatar', currency:'QAR', taxLabel:'VAT', rate:0},
+  {name:'Kuwait', currency:'KWD', taxLabel:'VAT', rate:0},
+  {name:'Bahrain', currency:'BHD', taxLabel:'VAT', rate:10},
+  {name:'Oman', currency:'OMR', taxLabel:'VAT', rate:5},
+  {name:'Singapore', currency:'SGD', taxLabel:'GST', rate:9},
+  {name:'Malaysia', currency:'MYR', taxLabel:'SST', rate:6},
+  {name:'South Africa', currency:'ZAR', taxLabel:'VAT', rate:15},
+  {name:'Brazil', currency:'BRL', taxLabel:'ICMS', rate:17},
+  {name:'Mexico', currency:'MXN', taxLabel:'IVA', rate:16},
+  {name:'Turkey', currency:'TRY', taxLabel:'VAT', rate:20},
+  {name:'Netherlands', currency:'EUR', taxLabel:'VAT', rate:21},
+  {name:'Switzerland', currency:'CHF', taxLabel:'VAT', rate:8.1},
+  {name:'Sweden', currency:'SEK', taxLabel:'VAT', rate:25},
+  {name:'South Korea', currency:'KRW', taxLabel:'VAT', rate:10},
+  {name:'Indonesia', currency:'IDR', taxLabel:'VAT', rate:11},
+  {name:'Bangladesh', currency:'BDT', taxLabel:'VAT', rate:15},
+  {name:'Nigeria', currency:'NGN', taxLabel:'VAT', rate:7.5},
+  {name:'Egypt', currency:'EGP', taxLabel:'VAT', rate:14},
+  {name:'New Zealand', currency:'NZD', taxLabel:'GST', rate:15},
+  {name:'Philippines', currency:'PHP', taxLabel:'VAT', rate:12},
+  {name:'Vietnam', currency:'VND', taxLabel:'VAT', rate:10},
+  {name:'Poland', currency:'PLN', taxLabel:'VAT', rate:23},
+  {name:'Ireland', currency:'EUR', taxLabel:'VAT', rate:23},
+  {name:'Portugal', currency:'EUR', taxLabel:'VAT', rate:23},
+  {name:'Norway', currency:'NOK', taxLabel:'VAT', rate:25},
+  {name:'Israel', currency:'ILS', taxLabel:'VAT', rate:17},
+  {name:'Argentina', currency:'ARS', taxLabel:'IVA', rate:21},
+];
+const CURRENCY_SYMBOLS = {USD:'$',GBP:'£',EUR:'€',CAD:'CA$',AUD:'A$',JPY:'¥',CNY:'¥',INR:'₹',PKR:'₨',SAR:'﷼',AED:'د.إ',QAR:'﷼',KWD:'د.ك',BHD:'.د.ب',OMR:'﷼',SGD:'S$',MYR:'RM',ZAR:'R',BRL:'R$',MXN:'MX$',TRY:'₺',CHF:'CHF',SEK:'kr',KRW:'₩',IDR:'Rp',BDT:'৳',NGN:'₦',EGP:'E£',NZD:'NZ$',PHP:'₱',VND:'₫',PLN:'zł',NOK:'kr',ILS:'₪',ARS:'AR$'};
+
+const countrySel = document.querySelector('[data-path="business.country"]');
+countrySel.innerHTML = COUNTRIES.map(c=>`<option value="${c.name}" ${c.name==='United Arab Emirates'?'selected':''}>${c.name}</option>`).join('');
+const currencySel = document.getElementById('currencySelect');
+const uniqueCurrencies = [...new Set(COUNTRIES.map(c=>c.currency))].sort();
+currencySel.innerHTML = uniqueCurrencies.map(c=>`<option value="${c}" ${c==='AED'?'selected':''}>${c} (${CURRENCY_SYMBOLS[c]||c})</option>`).join('');
+
+function onCountryChange(name){
+  const c = COUNTRIES.find(x=>x.name===name);
+  if(!c) return;
+  currencySel.value = c.currency;
+  document.getElementById('taxRateInput').value = c.rate;
+  state.currency = c.currency;
+  state.taxRate = c.rate;
+  state.taxLabel = c.taxLabel;
+  render();
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+function todayStr(offsetDays=0){
+  const d = new Date(); d.setDate(d.getDate()+offsetDays);
+  return d.toISOString().slice(0,10);
+}
+function pad4(n){ return n.toString().padStart(4,'0'); }
+function nextInvoiceNumber(){
+  let count = parseInt(localStorage.getItem('nuvoice-inv-count')||'842',10) + 1;
+  localStorage.setItem('nuvoice-inv-count', count);
+  return `INV-2026-${pad4(count)}`;
+}
+
+const TOGGLE_DEFS = [
+  {key:'logo', label:'Company logo', def:true},
+  {key:'businessAddress', label:'Business address', def:true},
+  {key:'phone', label:'Phone', def:true},
+  {key:'email', label:'Email', def:true},
+  {key:'website', label:'Website', def:true},
+  {key:'taxNumber', label:'Tax / VAT / GST number', def:true},
+  {key:'invoiceNumber', label:'Invoice number', def:true},
+  {key:'poNumber', label:'PO number', def:false},
+  {key:'customerAddress', label:'Customer address', def:true},
+  {key:'shippingAddress', label:'Shipping address', def:false},
+  {key:'discount', label:'Discount line', def:true},
+  {key:'shippingCharge', label:'Shipping charge', def:true},
+  {key:'bankDetails', label:'Bank details', def:true},
+  {key:'qrCode', label:'QR code', def:true},
+  {key:'barcode', label:'Barcode', def:false},
+  {key:'signature', label:'Signature line', def:true},
+  {key:'termsConditions', label:'Terms & conditions', def:true},
+  {key:'notes', label:'Notes', def:true},
+  {key:'attachments', label:'Attachments', def:false},
+  {key:'dueDate', label:'Due date', def:true},
+  {key:'issueDate', label:'Issue date', def:true},
+  {key:'reference', label:'Reference number', def:false},
+  {key:'paymentLink', label:'Payment link', def:true},
+  {key:'coupon', label:'Coupon', def:false},
+  {key:'warranty', label:'Warranty', def:false},
+  {key:'deliveryDate', label:'Delivery date', def:false},
+  {key:'extraCharges', label:'Extra charges', def:false},
+  {key:'insurance', label:'Insurance', def:false},
+  {key:'lateFee', label:'Late fee', def:false},
+  {key:'subtotalLine', label:'Subtotal line', def:true},
+  {key:'taxBreakdown', label:'Tax breakdown', def:true},
+];
+
+const state = {
+  business:{name:'Ali Raza Supplies', country:'United Arab Emirates', email:'hello@aliraza-supplies.com', phone:'+92 300 1234567', address:'Shop 12, Anarkali Bazaar, Lahore, Pakistan', website:'aliraza-supplies.com', taxNumber:'NTN-4471203-1', logoData:null},
+  customer:{name:'Ahmed Trading Co.', email:'accounts@ahmedtrading.ae', address:'Deira, Dubai, United Arab Emirates', shipping:''},
+  items:[{name:'Posture Belt — Premium', qty:10, price:240}],
+  currency:'AED', taxRate:5, taxLabel:'VAT',
+  discountType:'percent', discountValue:0, shipping:0, extraCharge:0, insurance:0, lateFee:0,
+  meta:{invoiceNumber:nextInvoiceNumber(), poNumber:'', issueDate:todayStr(), dueDate:todayStr(15), reference:'', deliveryDate:'', terms:'Net 15', paymentLink:'pay.nuvoice.app/inv-0842', coupon:'', warranty:'12 months', terms2:'Payment due within the stated terms. Late payments may incur the late fee shown above.', notes:'Thank you for your business.'},
+  bank:{name:'Meezan Bank', account:'PK36 MEZN 0000 1234 5678'},
+  fields:Object.fromEntries(TOGGLE_DEFS.map(t=>[t.key,t.def])),
+  template:'modern'
+};
+document.getElementById('invNumInput').value = state.meta.invoiceNumber;
+document.getElementById('issueDateInput').value = state.meta.issueDate;
+document.getElementById('dueDateInput').value = state.meta.dueDate;
+
+function setPath(obj, path, value){
+  const parts = path.split('.');
+  let cur = obj;
+  for(let i=0;i<parts.length-1;i++) cur = cur[parts[i]];
+  cur[parts[parts.length-1]] = value;
+}
+
+/* bind simple inputs via data-path */
+document.addEventListener('input', (e)=>{
+  const p = e.target.getAttribute('data-path');
+  if(!p) return;
+  let val = e.target.value;
+  if(e.target.type === 'number') val = parseFloat(val)||0;
+  setPath(state, p, val);
+  render();
+});
+
+/* logo upload */
+document.getElementById('logoInput').addEventListener('change', (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{ state.business.logoData = reader.result; render(); };
+  reader.readAsDataURL(f);
+});
+let attachedName = '';
+document.getElementById('attachInput').addEventListener('change', (e)=>{
+  attachedName = e.target.files[0] ? e.target.files[0].name : '';
+  render();
+});
+
+/* ============================================================
+   LINE ITEMS
+   ============================================================ */
+function addItem(name='', qty=1, price=0){
+  state.items.push({name, qty, price});
+  renderItemsTable(); render();
+}
+function removeItem(i){
+  state.items.splice(i,1);
+  if(state.items.length===0) state.items.push({name:'', qty:1, price:0});
+  renderItemsTable(); render();
+}
+function renderItemsTable(){
+  const body = document.getElementById('itemsBody');
+  body.innerHTML = state.items.map((it,i)=>`
+    <tr>
+      <td><input type="text" value="${escapeAttr(it.name)}" oninput="state.items[${i}].name=this.value; render()"></td>
+      <td><input type="number" min="0" style="width:64px" value="${it.qty}" oninput="state.items[${i}].qty=parseFloat(this.value)||0; render()"></td>
+      <td><input type="number" min="0" style="width:78px" value="${it.price}" oninput="state.items[${i}].price=parseFloat(this.value)||0; render()"></td>
+      <td class="mono" style="white-space:nowrap;">${fmt(it.qty*it.price)}</td>
+      <td><button class="rm" onclick="removeItem(${i})" aria-label="Remove item">✕</button></td>
+    </tr>`).join('');
+}
+function escapeAttr(s){ return (s||'').replace(/"/g,'&quot;'); }
+function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ============================================================
+   TOGGLES
+   ============================================================ */
+const toggleGrid = document.getElementById('toggleGrid');
+toggleGrid.innerHTML = TOGGLE_DEFS.map(t=>`
+  <label class="toggle-item">
+    <span>${t.label}</span>
+    <span class="switch"><input type="checkbox" ${t.def?'checked':''} onchange="state.fields['${t.key}']=this.checked; render()"><span class="slider"></span></span>
+  </label>`).join('');
+
+/* ============================================================
+   AI PROMPT PARSER
+   ============================================================ */
+function fillSample(){
+  document.getElementById('aiPrompt').value = 'Create invoice for Ali Raza selling 10 posture belts to Ahmed Trading Dubai.';
+}
+function aiGenerate(){
+  const text = document.getElementById('aiPrompt').value.trim();
+  if(!text){ toast('Describe an invoice first'); return; }
+  let seller, qty, product, customer;
+  let m = text.match(/for\s+(.+?)\s+selling\s+(\d+)\s+(.+?)\s+to\s+(.+?)\.?$/i);
+  if(m){ seller=m[1]; qty=m[2]; product=m[3]; customer=m[4]; }
+  else {
+    m = text.match(/(\d+)\s+(.+?)\s+to\s+(.+?)\.?$/i);
+    if(m){ qty=m[1]; product=m[2]; customer=m[3]; }
+  }
+  if(!qty || !product || !customer){
+    toast('Could not parse that — try the example format');
+    return;
+  }
+  if(seller) state.business.name = seller.trim();
+  state.customer.name = customer.trim().replace(/\.$/,'');
+  state.items = [{name: product.trim().replace(/\b\w/g, c=>c.toUpperCase()), qty: parseInt(qty,10), price: 0}];
+  document.querySelector('[data-path="business.name"]').value = state.business.name;
+  document.querySelector('[data-path="customer.name"]').value = state.customer.name;
+  renderItemsTable();
+  render();
+  toast('Draft generated — set a unit price to finish');
+}
+
+/* ============================================================
+   NUMBER FORMAT
+   ============================================================ */
+function fmt(n){
+  const v = isFinite(n) ? n : 0;
+  return v.toLocaleString(undefined,{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function sym(){ return CURRENCY_SYMBOLS[state.currency] || state.currency+' '; }
+
+/* ============================================================
+   CALCULATIONS
+   ============================================================ */
+function calc(){
+  const subtotal = state.items.reduce((s,it)=>s+(it.qty*it.price),0);
+  let discount = state.discountType==='percent' ? subtotal*(state.discountValue/100) : state.discountValue;
+  discount = Math.min(discount, subtotal);
+  const taxable = Math.max(subtotal-discount,0);
+  const tax = taxable*(state.taxRate/100);
+  const extras = (parseFloat(state.shipping)||0) + (parseFloat(state.extraCharge)||0) + (parseFloat(state.insurance)||0) + (parseFloat(state.lateFee)||0);
+  const total = taxable+tax+extras;
+  return {subtotal, discount, taxable, tax, extras, total};
+}
+
+/* ============================================================
+   BARCODE (deterministic pseudo-barcode from invoice number)
+   ============================================================ */
+function barcodeSvg(seed){
+  let bars = '';
+  let h = 0; for(const ch of seed) h = (h*31 + ch.charCodeAt(0)) % 997;
+  for(let i=0;i<40;i++){
+    h = (h*1103515245 + 12345) % 2147483647;
+    const w = 1 + (h % 3);
+    bars += `<div style="width:${w}px;height:${18+((h>>3)%20)}px;"></div>`;
+  }
+  return bars;
+}
+
+/* ============================================================
+   RENDER INVOICE
+   ============================================================ */
+function render(){
+  const c = calc();
+  document.getElementById('tSubtotal').textContent = sym()+fmt(c.subtotal);
+  document.getElementById('tDiscount').textContent = '−'+sym()+fmt(c.discount);
+  document.getElementById('tTax').textContent = sym()+fmt(c.tax);
+  document.getElementById('tExtras').textContent = sym()+fmt(c.extras);
+  document.getElementById('tTotal').textContent = sym()+fmt(c.total);
+
+  const f = state.fields;
+  const logoHtml = f.logo ? (state.business.logoData
+      ? `<img src="${state.business.logoData}" alt="Logo">`
+      : `<div class="logo-fallback">${escapeHtml(state.business.name||'Your Business')}</div>`)
+    : '';
+
+  const itemsRows = state.items.map(it=>`
+    <tr><td>${escapeHtml(it.name)||'—'}</td><td class="num">${it.qty}</td><td class="num">${sym()}${fmt(it.price)}</td><td class="num">${sym()}${fmt(it.qty*it.price)}</td></tr>
+  `).join('');
+
+  const qrData = encodeURIComponent(`Invoice ${state.meta.invoiceNumber} | ${state.customer.name} | ${sym()}${fmt(c.total)}`);
+  const qrHtml = f.qrCode ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=${qrData}" alt="QR code" width="72" height="72" style="border-radius:6px;" onerror="this.style.display='none'">` : '';
+  const barcodeHtml = f.barcode ? `<div class="barcode-row">${barcodeSvg(state.meta.invoiceNumber)}</div>` : '';
+
+  document.getElementById('invoicePreview').innerHTML = `
+  <div class="inv-surface theme-${state.template}">
+    <div class="inv-top">
+      <div>
+        <div class="logo-slot">${logoHtml}</div>
+        <div class="biz-meta">
+          ${f.businessAddress && state.business.address ? escapeHtml(state.business.address)+'<br>' : ''}
+          ${f.email && state.business.email ? escapeHtml(state.business.email)+' &middot; ' : ''}${f.phone && state.business.phone ? escapeHtml(state.business.phone) : ''}<br>
+          ${f.website && state.business.website ? escapeHtml(state.business.website)+' &middot; ' : ''}${f.taxNumber && state.business.taxNumber ? state.taxLabel+': '+escapeHtml(state.business.taxNumber) : ''}
+        </div>
+      </div>
+      <div class="inv-title">
+        <h3>Invoice</h3>
+        <div class="num">
+          ${f.invoiceNumber ? '#'+escapeHtml(state.meta.invoiceNumber)+'<br>' : ''}
+          ${f.poNumber && state.meta.poNumber ? 'PO '+escapeHtml(state.meta.poNumber)+'<br>' : ''}
+          ${f.reference && state.meta.reference ? 'Ref '+escapeHtml(state.meta.reference) : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="inv-parties">
+      <div>
+        <h5>Billed To</h5>
+        <p><b>${escapeHtml(state.customer.name)||'Customer name'}</b><br>
+        ${f.customerAddress && state.customer.address ? escapeHtml(state.customer.address)+'<br>' : ''}
+        ${state.customer.email ? escapeHtml(state.customer.email) : ''}</p>
+      </div>
+      <div>
+        ${f.shippingAddress && state.customer.shipping ? `<h5>Ship To</h5><p>${escapeHtml(state.customer.shipping)}</p>` : ''}
+      </div>
+    </div>
+
+    <div class="inv-dates">
+      ${f.issueDate ? `<div><b>Issue date</b>${state.meta.issueDate||'—'}</div>` : ''}
+      ${f.dueDate ? `<div><b>Due date</b>${state.meta.dueDate||'—'}</div>` : ''}
+      ${f.deliveryDate && state.meta.deliveryDate ? `<div><b>Delivery date</b>${state.meta.deliveryDate}</div>` : ''}
+      <div><b>Terms</b>${state.meta.terms}</div>
+      <div><b>Currency</b>${state.currency}</div>
+    </div>
+
+    <table class="inv-items">
+      <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead>
+      <tbody>${itemsRows}</tbody>
+    </table>
+
+    <div class="inv-totals">
+      ${f.subtotalLine ? `<div class="r"><span>Subtotal</span><span>${sym()}${fmt(c.subtotal)}</span></div>` : ''}
+      ${f.discount && c.discount>0 ? `<div class="r"><span>Discount</span><span>−${sym()}${fmt(c.discount)}</span></div>` : ''}
+      ${f.taxBreakdown ? `<div class="r"><span>${state.taxLabel} (${state.taxRate}%)</span><span>${sym()}${fmt(c.tax)}</span></div>` : ''}
+      ${f.shippingCharge && state.shipping>0 ? `<div class="r"><span>Shipping</span><span>${sym()}${fmt(state.shipping)}</span></div>` : ''}
+      ${f.extraCharges && state.extraCharge>0 ? `<div class="r"><span>Extra charges</span><span>${sym()}${fmt(state.extraCharge)}</span></div>` : ''}
+      ${f.insurance && state.insurance>0 ? `<div class="r"><span>Insurance</span><span>${sym()}${fmt(state.insurance)}</span></div>` : ''}
+      ${f.lateFee && state.lateFee>0 ? `<div class="r"><span>Late fee</span><span>${sym()}${fmt(state.lateFee)}</span></div>` : ''}
+      <div class="r grand"><span>Total due</span><span>${sym()}${fmt(c.total)}</span></div>
+    </div>
+
+    <div class="inv-extra">
+      ${f.bankDetails ? `<h5>Bank Details</h5><p>${escapeHtml(state.bank.name)} &middot; ${escapeHtml(state.bank.account)}</p>` : ''}
+      ${f.paymentLink && state.meta.paymentLink ? `<p><b>Pay online:</b> ${escapeHtml(state.meta.paymentLink)}</p>` : ''}
+      ${f.coupon && state.meta.coupon ? `<p><b>Coupon applied:</b> ${escapeHtml(state.meta.coupon)}</p>` : ''}
+      ${f.warranty && state.meta.warranty ? `<p><b>Warranty:</b> ${escapeHtml(state.meta.warranty)}</p>` : ''}
+      ${f.attachments && attachedName ? `<p><b>Attached:</b> ${escapeHtml(attachedName)}</p>` : ''}
+      ${f.termsConditions && state.meta.terms2 ? `<h5 style="margin-top:14px;">Terms & Conditions</h5><p>${escapeHtml(state.meta.terms2)}</p>` : ''}
+      ${f.notes && state.meta.notes ? `<h5 style="margin-top:14px;">Notes</h5><p>${escapeHtml(state.meta.notes)}</p>` : ''}
+      ${barcodeHtml}
+    </div>
+
+    <div class="inv-footer-row">
+      <div>${qrHtml}</div>
+      ${f.signature ? `<div class="sig-line">Authorized Signature</div>` : `<div></div>`}
+    </div>
+  </div>`;
+}
+renderItemsTable();
+render();
+
+/* ============================================================
+   ERROR DETECTION
+   ============================================================ */
+function runErrorCheck(){
+  const issues = [];
+  if(!state.business.name.trim()) issues.push('Business name is missing.');
+  if(!state.customer.name.trim()) issues.push('Customer name is missing.');
+  if(state.items.length===0 || state.items.every(it=>it.qty<=0)) issues.push('No valid line items — every item needs a quantity greater than 0.');
+  state.items.forEach((it,i)=>{ if(it.price<0) issues.push(`Line item ${i+1} has a negative price.`); if(!it.name.trim()) issues.push(`Line item ${i+1} is missing a description.`); });
+  const names = state.items.map(it=>it.name.trim().toLowerCase()).filter(Boolean);
+  const dupes = names.filter((n,i)=>names.indexOf(n)!==i);
+  if(dupes.length) issues.push(`Duplicate product detected: "${dupes[0]}" appears more than once.`);
+  if(!state.meta.invoiceNumber.trim()) issues.push('Invoice number is missing.');
+  if(f_check('dueDate') && state.meta.dueDate && state.meta.issueDate && state.meta.dueDate < state.meta.issueDate) issues.push('Due date is earlier than the issue date.');
+  if(state.taxRate===0 && state.taxLabel!=='VAT' && ['United Arab Emirates','Saudi Arabia','United Kingdom','Germany','France'].includes(state.business.country)===false){
+    // light heuristic only
+  }
+  if((state.taxRate===0) && state.taxLabel) issues.push(`No ${state.taxLabel} applied — double check this is correct for ${state.business.country}.`);
+  if(!state.business.taxNumber.trim() && state.fields.taxNumber) issues.push(`Missing ${state.taxLabel} / tax registration number.`);
+  const usedKey = 'nuvoice-used-numbers';
+  const used = JSON.parse(localStorage.getItem(usedKey)||'[]');
+  if(used.includes(state.meta.invoiceNumber)) issues.push(`Invoice number ${state.meta.invoiceNumber} has already been used — duplicate detected.`);
+
+  const panel = document.getElementById('errorPanel');
+  panel.classList.add('show');
+  if(issues.length){
+    panel.classList.remove('ok');
+    panel.innerHTML = `<div class="title" style="color:var(--danger)">⚠ ${issues.length} issue${issues.length>1?'s':''} found</div><ul>${issues.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  } else {
+    panel.classList.add('ok');
+    panel.innerHTML = `<div class="title" style="color:var(--accent)">✓ All clear — ready to send</div><p style="margin:8px 0 0;font-size:.85rem;color:var(--ink-soft);">No missing fields, duplicate items, or tax issues detected.</p>`;
+    used.push(state.meta.invoiceNumber);
+    localStorage.setItem(usedKey, JSON.stringify(used));
+  }
+}
+function f_check(k){ return state.fields[k]; }
+
+/* ============================================================
+   EXPORTS
+   ============================================================ */
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${state.meta.invoiceNumber||'invoice'}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('Invoice data exported as JSON');
+}
+function downloadPDF(){
+  toast('Preparing PDF…');
+  const node = document.querySelector('#invoicePreview .inv-surface');
+  html2canvas(node, {scale:2, backgroundColor:'#ffffff'}).then(canvas=>{
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p','pt','a4');
+    const pageW = pdf.internal.pageSize.getWidth();
+    const imgH = canvas.height * (pageW/canvas.width);
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, imgH);
+    pdf.save(`${state.meta.invoiceNumber||'invoice'}.pdf`);
+    toast('PDF downloaded');
+  }).catch(()=> toast('PDF export failed — try Print instead'));
+}
+
+/* ============================================================
+   TEMPLATE LIBRARY
+   ============================================================ */
+const TEMPLATE_PALETTES = ['modern','minimal','corporate','luxury','creative','medical','legal','tech','restaurant','freelancer'];
+const TEMPLATE_NAMES = ['Modern','Minimal','Corporate','Luxury','Creative','Medical','Legal','Freelancer','Construction','Restaurant','Hotel','Agency','Consulting','Software','Digital Marketing','Retail','Wholesale','Healthcare','Education','Beauty Salon','Gym','Automotive','Fashion','Manufacturing','Real Estate','Photography','Architecture','Import Export','NGO','Government','Transportation','Logistics','Cleaning','Events','E-commerce','Dropshipping','Subscription','Crypto','Startup','Enterprise'];
+const PALETTE_COLORS = {modern:'#111111', minimal:'#3a3a3a', corporate:'#1F3A5F', luxury:'#8A6D1F', creative:'#B23B6E', medical:'#1C7A8C', legal:'#2B2B45', tech:'#3654E0', restaurant:'#B4472A', freelancer:'#1F6F52'};
+
+const tmplGrid = document.getElementById('tmplGrid');
+tmplGrid.innerHTML = TEMPLATE_NAMES.map((name,i)=>{
+  const p = TEMPLATE_PALETTES[i % TEMPLATE_PALETTES.length];
+  return `<div class="glass-sm tmpl-card ${p==='modern'&&i===0?'active':''}" data-p="${p}" onclick="selectTemplate('${p}', this)">
+    <div class="tmpl-swatch" style="background:linear-gradient(135deg, ${PALETTE_COLORS[p]}, ${PALETTE_COLORS[p]}cc)"></div>
+    <span>${name}</span>
+  </div>`;
+}).join('');
+function selectTemplate(p, el){
+  state.template = p;
+  document.querySelectorAll('.tmpl-card').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.inv-surface').forEach(s=>{
+    s.style.setProperty('--t-accent', PALETTE_COLORS[p]);
+  });
+  render();
+  document.querySelector('.inv-surface') && document.querySelector('.inv-surface').style.setProperty('--t-accent', PALETTE_COLORS[p]);
+  toast(`Template style applied`);
+  document.getElementById('generator').scrollIntoView({behavior:'smooth'});
+}
+
+/* ============================================================
+   FEATURES GRID
+   ============================================================ */
+const FEATURES = [
+  {t:'Invoice Tracking', d:'Know the moment an invoice is opened, viewed, downloaded, printed, or paid — with real-time notifications.'},
+  {t:'Customer Portal', d:'Clients view, pay, download and comment on invoices without creating an account.'},
+  {t:'Automation', d:'Recurring invoices, auto reminders, late fees, and subscription billing — all on schedule.'},
+  {t:'Integrations', d:'QuickBooks, Xero, Zoho, HubSpot, Shopify, Zapier, and a full REST API with webhooks.'},
+  {t:'Security', d:'Two-factor authentication, role-based permissions, encryption, and full audit logs.'},
+  {t:'Instant Search', d:'Find any invoice by customer, date, amount, tag, or status in milliseconds.'},
+  {t:'AI Analytics', d:'Revenue prediction, late-payment risk scoring, and cashflow forecasting.'},
+  {t:'Payments, Everywhere', d:'Stripe, PayPal, Wise, Payoneer, Razorpay, Apple Pay, Google Pay, bank transfer, or crypto.'},
+];
+document.getElementById('featGrid').innerHTML = FEATURES.map(f=>`
+  <div class="glass-sm feat-card">
+    <svg class="ico" viewBox="0 0 34 34" fill="none"><rect x="4" y="4" width="26" height="26" rx="7" stroke="currentColor" stroke-width="2"/><path d="M11 17l4 4 8-9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h4>${f.t}</h4><p>${f.d}</p>
+  </div>`).join('');
+
+/* ============================================================
+   COUNTRY MARQUEE
+   ============================================================ */
+const track = document.getElementById('countryTrack');
+const badges = COUNTRIES.map(c=>`<span class="badge glass-sm">${c.currency} · ${c.name}</span>`).join('');
+track.innerHTML = badges + badges;
+</script>
+</body>
+</html>
